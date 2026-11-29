@@ -33,6 +33,7 @@ describe('pagina di accesso', () => {
     const html = await render();
     expect(html).toContain('<h1');
     expect(html).toContain('Accesso');
+    expect(html).toContain('Il tuo diario del sonno');
     expect(html).toMatch(/<label[^>]*for="password"[^>]*>Password<\/label>/);
     expect(html).toMatch(/autocomplete="current-password"/i);
     expect(html).toContain('type="password"');

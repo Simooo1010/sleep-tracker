@@ -90,7 +90,7 @@ export default async function LoginPage({
       <div className={`card ${styles.card}`}>
         <header className={styles.header}>
           <h1 className="serif display-md">Accesso</h1>
-          <p className="body muted">Sleep Tracker è privato.</p>
+          <p className="body muted">Il tuo diario del sonno</p>
         </header>
         {body}
       </div>
