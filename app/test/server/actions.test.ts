@@ -126,7 +126,7 @@ const cases: Case[] = [
     action: actionSaveEveningCheck,
     mutation: vi.mocked(mutations.saveEveningCheckFromUi),
     valid: { date: '2026-10-24', tiredness: 4, factors: ['caffe-tardi'], napMinutesToday: 20 },
-    expectedArgs: [{ date: '2026-10-24', tiredness: 4, factors: ['caffe-tardi'], napMinutesToday: 20 }],
+    expectedArgs: [{ date: '2026-10-24', tiredness: 4, factors: ['caffe-tardi'], napMinutesToday: 20 }, expect.any(Date)],
     success: undefined,
     invalid: [
       { date: '2026-10-24', mood: 9 },
@@ -285,7 +285,20 @@ describe('actionSaveEveningCheck: dayNote', () => {
   it('trim e passaggio alla mutation', async () => {
     vi.mocked(mutations.saveEveningCheckFromUi).mockResolvedValue({ ok: true, value: undefined });
     await actionSaveEveningCheck({ ...base, dayNote: '  esame di fisica ' });
-    expect(mutations.saveEveningCheckFromUi).toHaveBeenCalledWith(fakeRepo, { ...base, dayNote: 'esame di fisica' });
+    expect(mutations.saveEveningCheckFromUi).toHaveBeenCalledWith(
+      fakeRepo,
+      { ...base, dayNote: 'esame di fisica' },
+      expect.any(Date),
+    );
+  });
+
+  it('bedtimeNow: booleano passato alla mutation; altri tipi rifiutati', async () => {
+    vi.mocked(mutations.saveEveningCheckFromUi).mockResolvedValue({ ok: true, value: undefined });
+    await actionSaveEveningCheck({ ...base, bedtimeNow: true });
+    expect(vi.mocked(mutations.saveEveningCheckFromUi).mock.calls.at(-1)?.[1]).toStrictEqual({ ...base, bedtimeNow: true });
+    vi.mocked(mutations.saveEveningCheckFromUi).mockClear();
+    expect(await actionSaveEveningCheck({ ...base, bedtimeNow: 'si' })).toEqual({ ok: false, error: 'Dati non validi.' });
+    expect(mutations.saveEveningCheckFromUi).not.toHaveBeenCalled();
   });
 
   it('vuota o solo spazi diventa null; null resta null', async () => {

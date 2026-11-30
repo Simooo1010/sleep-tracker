@@ -7,6 +7,7 @@ vi.mock('@/app/actions', () => ({
 }));
 
 import {
+  BEDTIME_NOW_LABEL,
   EveningScreen,
   currentDayNote,
   currentExceptions,
@@ -63,7 +64,8 @@ function expectClean(html: string) {
   for (const bad of ['NaN', 'undefined', 'null', '[object']) expect(t).not.toContain(bad);
 }
 
-const blank = (): EveningAnswers => initialAnswers(emptyView);
+/** Risposte iniziali con l'interruttore dell'ora di addormentamento spento (i test del check non lo riguardano). */
+const blank = (): EveningAnswers => ({ ...initialAnswers(emptyView), bedtimeNow: false });
 
 describe('toCheckInput: solo i campi risposti', () => {
   it('senza risposte invia solo la data', () => {
@@ -90,7 +92,7 @@ describe('toCheckInput: solo i campi risposti', () => {
       today: TODAY,
       naps: [{ date: TODAY, startAt: '2026-10-24T12:00:00.000Z', minutes: 45, provenance: 'automatico' }],
     });
-    const answers = initialAnswers(napView);
+    const answers = { ...initialAnswers(napView), bedtimeNow: false };
     expect(answers.nap).toBe(45);
     expect(toCheckInput(TODAY, answers)).toEqual({ date: TODAY });
     expect(toCheckInput(TODAY, { ...answers, napTouched: true })).toEqual({ date: TODAY, napMinutesToday: 45 });
@@ -223,7 +225,7 @@ describe('descrizione della giornata', () => {
 
 describe('initialAnswers e summaryRows', () => {
   it('senza check non c\'è nulla di precompilato', () => {
-    expect(blank()).toEqual({
+    expect(initialAnswers(emptyView)).toEqual({
       tiredness: null,
       mood: null,
       factors: null,
@@ -232,6 +234,7 @@ describe('initialAnswers e summaryRows', () => {
       dayNote: null,
       nap: null,
       napTouched: false,
+      bedtimeNow: true,
     });
   });
 
@@ -266,6 +269,25 @@ describe('initialAnswers e summaryRows', () => {
     const by = Object.fromEntries(rows.map((r) => [r.key, r.value]));
     expect(by.factors).toBe('Nessuno');
     expect(by.nap).toBe('Nessuno');
+  });
+});
+
+describe("ora di compilazione come inizio del sonno", () => {
+  it('acceso di serie: il check chiede di usare quest\'ora; spento non lo chiede', () => {
+    expect(toCheckInput(TODAY, initialAnswers(emptyView))).toEqual({ date: TODAY, bedtimeNow: true });
+    expect('bedtimeNow' in toCheckInput(TODAY, blank())).toBe(false);
+  });
+
+  it('il chip compare nell\'ultimo passo su telefono e nella scheda su PC, acceso', () => {
+    const first = render(emptyView, 0);
+    expect(text(first.phone)).not.toContain(BEDTIME_NOW_LABEL);
+    const last = render(emptyView, 3);
+    for (const part of [last.phone, last.desktop]) {
+      const t = text(part).replace(/&#x27;/g, "'");
+      expect(t).toContain(BEDTIME_NOW_LABEL);
+      expect(part).toMatch(/aria-pressed="true"[^>]*>Usa quest/);
+    }
+    expect(count(last.desktop, /btn-primary/g)).toBe(1);
   });
 });
 
@@ -458,7 +480,7 @@ describe('EveningScreen: vista PC, una scheda con tutti i passi', () => {
 
   it('con check salvato precompila tutto', () => {
     const { desktop: d } = render(savedView);
-    expect(count(d, /aria-pressed="true"/g)).toBe(1 + 1 + 2 + 1); // umore, nap, 2 fattori, eccezione
+    expect(count(d, /aria-pressed="true"/g)).toBe(1 + 1 + 2 + 1 + 1); // umore, nap, 2 fattori, eccezione, ora di addormentamento
     expect(text(d)).toContain('Vado a dormire');
     expect(text(d)).not.toContain('Aggiorna');
   });
