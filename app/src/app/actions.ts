@@ -14,6 +14,7 @@ import { DAY_NOTE_MAX, EXCEPTION_LABEL_MAX } from '@/domain/questions';
 import type { Night } from '@/domain/types';
 import { getPepper } from '@/lib/auth';
 import { isAuthorized } from '@/lib/auth-server';
+import { getNow } from '@/lib/clock';
 import { getRepo } from '@/server/repo-factory';
 import {
   confirmNight,
@@ -104,6 +105,8 @@ const eveningSchema = z.strictObject({
   factors: slugsSchema.optional(),
   napMinutesToday: z.int().min(0).max(600).optional(),
   dayNote: dayNoteSchema.optional(),
+  /** true = l'ora di compilazione diventa l'ora stimata di inizio del sonno di stanotte. */
+  bedtimeNow: z.boolean().optional(),
 });
 
 const questionSchema = z.strictObject({
@@ -177,7 +180,7 @@ export async function actionSetExceptions(input: unknown): Promise<ActionResult>
 }
 
 export async function actionSaveEveningCheck(input: unknown): Promise<ActionResult> {
-  return run(eveningSchema, input, (repo, d) => saveEveningCheckFromUi(repo, compact(d)));
+  return run(eveningSchema, input, (repo, d) => saveEveningCheckFromUi(repo, compact(d), getNow()));
 }
 
 export async function actionRecordQuestion(input: unknown): Promise<ActionResult> {

@@ -26,6 +26,9 @@ import styles from './EveningScreen.module.css';
 export const EVENING_ERROR_TEXT =
   'Non sono riuscito a salvare il check. Le tue risposte sono ancora qui: riprova tra un momento.';
 export const EVENING_SEND_HINT = 'Salva il check e avvia il Comando che attiva Riposo.';
+export const BEDTIME_NOW_LABEL = "Usa quest'ora come inizio del sonno";
+export const BEDTIME_NOW_HINT =
+  "L'ora in cui salvi diventa l'ora stimata di addormentamento di stanotte. Se Riposo si attiva dopo, vale quella.";
 
 // --- Risposte e mappatura verso le Server Actions (funzioni pure) ----------------------------
 
@@ -43,6 +46,8 @@ export interface EveningAnswers {
   nap: number | null;
   /** Il sonnellino precompilato può venire dal comando rapido (già registrato): si invia solo se toccato. */
   napTouched: boolean;
+  /** true = l'ora di compilazione diventa l'ora stimata di inizio del sonno. Assente = no. */
+  bedtimeNow?: boolean;
 }
 
 export interface EveningCheckInput {
@@ -52,6 +57,7 @@ export interface EveningCheckInput {
   factors?: string[];
   napMinutesToday?: number;
   dayNote?: string;
+  bedtimeNow?: true;
 }
 
 export interface ExceptionsInput {
@@ -91,6 +97,7 @@ export function initialAnswers(view: EveningView): EveningAnswers {
     dayNote: null,
     nap: toMinutes(selectedValues(view, 'nap')[0]),
     napTouched: false,
+    bedtimeNow: true,
   };
 }
 
@@ -119,6 +126,7 @@ export function toCheckInput(date: string, answers: EveningAnswers): EveningChec
   if (answers.factors !== null) input.factors = [...answers.factors];
   if (answers.nap !== null && answers.napTouched) input.napMinutesToday = answers.nap;
   if (answers.dayNote !== null && answers.dayNote !== undefined) input.dayNote = answers.dayNote.trim();
+  if (answers.bedtimeNow === true) input.bedtimeNow = true;
   return input;
 }
 
@@ -306,6 +314,23 @@ function StepControl({
   }
 }
 
+/** Interruttore a un tocco: l'ora di compilazione come ora stimata di inizio del sonno. */
+function BedtimeNowToggle({ on, onChange }: { on: boolean; onChange: (next: boolean) => void }) {
+  const hintId = useId();
+  return (
+    <div className={styles.bedtime}>
+      <div className="row">
+        <Chip pressed={on} onPressedChange={onChange} aria-describedby={hintId}>
+          {BEDTIME_NOW_LABEL}
+        </Chip>
+      </div>
+      <p id={hintId} className={`caption ${styles.note}`}>
+        {BEDTIME_NOW_HINT}
+      </p>
+    </div>
+  );
+}
+
 function Summary({ view, answers }: { view: EveningView; answers: EveningAnswers }) {
   return (
     <div className={styles.summary}>
@@ -409,7 +434,12 @@ export function EveningScreen({ today, tonightNightDate, view, initialStep = 0 }
                 {stepIndex === 0 && view.emptyText ? <p className={`body-sm ${styles.note}`}>{view.emptyText}</p> : null}
                 <StepControl view={view} step={current} answers={answers} exceptions={exceptions} handlers={handlers} layout="phone" />
                 {current.note ? <p className={`caption ${styles.note}`}>{current.note}</p> : null}
-                {stepIndex === last ? <Summary view={view} answers={answers} /> : null}
+                {stepIndex === last ? (
+                  <>
+                    <Summary view={view} answers={answers} />
+                    <BedtimeNowToggle on={answers.bedtimeNow === true} onChange={(next) => update({ bedtimeNow: next })} />
+                  </>
+                ) : null}
                 {problem}
               </div>
             </fieldset>
@@ -445,6 +475,7 @@ export function EveningScreen({ today, tonightNightDate, view, initialStep = 0 }
               </section>
             ))}
           </div>
+          <BedtimeNowToggle on={answers.bedtimeNow === true} onChange={(next) => update({ bedtimeNow: next })} />
         </fieldset>
 
         {problem}

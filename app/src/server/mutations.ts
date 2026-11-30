@@ -10,7 +10,7 @@ import {
 } from "../domain/questions";
 import { durationMinutes } from "../domain/time";
 import type { EveningCheck, Night, Score, Tracked } from "../domain/types";
-import { ingestEvent } from "./ingest";
+import { ingestEvent, nightDateForEvent, rebuildNight } from "./ingest";
 import { generateToken, hashToken } from "./token";
 import type { ApiTokenInfo, QuestionLogRow, Repo } from "./types";
 
@@ -187,7 +187,11 @@ export async function setExceptions(
   }
 }
 
-/** Salva il check serale dalla UI: campi passati 'confermato', gli altri restano quelli esistenti (o mancanti). */
+/**
+ * Salva il check serale dalla UI: campi passati 'confermato', gli altri restano quelli esistenti (o mancanti).
+ * Con `bedtimeNow: true` e `now` registra anche un evento `evening_check` (sorgente 'app') all'ora di
+ * compilazione: la ricostruzione lo usa come inizio del sonno 'stimato' (mai sopra a Riposo o a una conferma).
+ */
 export async function saveEveningCheckFromUi(
   repo: Repo,
   input: {
@@ -198,7 +202,10 @@ export async function saveEveningCheckFromUi(
     napMinutesToday?: number;
     /** Descrizione della giornata: stringa (trim, max DAY_NOTE_MAX), vuota/null = cancella, assente = invariata. */
     dayNote?: string | null;
+    /** Usa l'ora di compilazione (`now`) come ora stimata di inizio del sonno della notte di stasera. */
+    bedtimeNow?: boolean;
   },
+  now?: Date,
 ): Promise<MutationResult> {
   const { tiredness, mood, factors, napMinutesToday } = input;
   let dayNote: string | null | undefined;
@@ -248,6 +255,18 @@ export async function saveEveningCheckFromUi(
     if (napMinutesToday !== undefined && napMinutesToday > 0) {
       const nap = napFromCheck(check);
       if (nap) await repo.saveNap(nap);
+    }
+    if (input.bedtimeNow === true && now !== undefined) {
+      // Solo l'evento + la ricostruzione: il check è già salvato sopra (con la sua data).
+      const ts = now.toISOString();
+      const { inserted } = await repo.insertEvent({
+        type: "evening_check",
+        ts,
+        source: "app",
+        idempotencyKey: `evening_check:app:${ts.slice(0, 16)}`,
+      });
+      const nightDate = nightDateForEvent("evening_check", ts);
+      if (inserted && nightDate !== null) await rebuildNight(repo, nightDate);
     }
     return { ok: true, value: undefined };
   } catch {

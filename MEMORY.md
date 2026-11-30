@@ -46,6 +46,9 @@ Il design system li include già, vedi `docs/DESIGN.md`:
 - ✅ Provato in locale con gateway reale + provider finto: email e telefoni rimossi prima del provider. Limite noto: i nomi propri non si possono riconoscere (restano nel testo); la redazione dei telefoni è prudente e può oscurare sequenze numeriche lunghe.
 - ⚠️ **Da fare dall'utente/prima del deploy**: applicare a Supabase la migrazione `app/supabase/migrations/20261025180000_evening_day_note.sql` (colonna `evening_checks.day_note`, additiva) e ridistribuire il gateway (progetto Vercel `sleep-tracker`) per attivare `dayContext` in produzione. Finché non è fatto, il gateway di produzione rifiuta `dayContext` (400) e l'app ricade sugli insight a regole.
 
+## Ora di compilazione come inizio del sonno (2026-11-30, branch agent/change-2)
+- Check serale (Sera): chip «Usa quest'ora come inizio del sonno», acceso di serie, nell'ultimo passo su telefono e nella scheda su PC. Al salvataggio registra un evento `evening_check` (sorgente `app`) all'ora del server e ricostruisce la notte: letto `Stimato`, mai sopra a Riposo (`bedtime_candidate`) o a una notte confermata. Nessuna migrazione.
+
 ## Setup manuali per l'utente (da fare a build finita, pochi secondi ciascuno)
 - Vercel (progetto `sleep-tracker-app`): incollare `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API; i tool MCP non possono leggerla) e scegliere `APP_LOGIN_PASSWORD` (almeno 12 caratteri: è la password di accesso all'app). Poi rideploy.
 - Dopo il primo login: da Impostazioni creare il token per i Comandi iPhone (si vede una sola volta).

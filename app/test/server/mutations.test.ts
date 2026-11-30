@@ -551,6 +551,46 @@ describe("saveEveningCheckFromUi", () => {
   });
 });
 
+describe("saveEveningCheckFromUi: ora di compilazione come inizio del sonno", () => {
+  // 2026-10-24 23:10 a Roma (UTC+2): la notte è quella che finisce il 25.
+  const NOW = new Date("2026-10-24T21:10:00.000Z");
+
+  it("bedtimeNow: registra l'evento e la notte di stanotte ha il letto 'stimato' a quell'ora", async () => {
+    const repo = new MemoryRepo();
+    const r = await saveEveningCheckFromUi(repo, { date: "2026-10-24", mood: 4, bedtimeNow: true }, NOW);
+    expect(r).toEqual({ ok: true, value: undefined });
+    const events = await repo.listEvents("2026-10-24T00:00:00.000Z", "2026-10-26T00:00:00.000Z");
+    expect(events).toEqual([expect.objectContaining({ type: "evening_check", ts: NOW.toISOString(), source: "app" })]);
+    const n = await repo.getNight("2026-10-25");
+    expect(n?.bedAt).toEqual({ value: NOW.toISOString(), provenance: "stimato" });
+    expect(n?.status).toBe("stimata");
+    expect((await repo.getEveningCheck("2026-10-24"))?.mood.value).toBe(4);
+  });
+
+  it("senza bedtimeNow (o senza now) nessun evento e nessuna notte", async () => {
+    const repo = new MemoryRepo();
+    await saveEveningCheckFromUi(repo, { date: "2026-10-24", mood: 4 }, NOW);
+    await saveEveningCheckFromUi(repo, { date: "2026-10-24", bedtimeNow: true });
+    expect(await repo.listEvents("2026-10-24T00:00:00.000Z", "2026-10-26T00:00:00.000Z")).toEqual([]);
+    expect(await repo.getNight("2026-10-25")).toBeNull();
+  });
+
+  it("una notte già confermata non viene toccata; un nuovo salvataggio nello stesso minuto non duplica", async () => {
+    const confirmed: Night = {
+      ...night(),
+      nightDate: "2026-10-25",
+      bedAt: { value: "2026-10-24T22:30:00.000Z", provenance: "confermato" },
+      wakeAt: { value: "2026-10-25T05:30:00.000Z", provenance: "confermato" },
+      status: "confermata",
+    };
+    const repo = new MemoryRepo({ nights: [confirmed] });
+    await saveEveningCheckFromUi(repo, { date: "2026-10-24", bedtimeNow: true }, NOW);
+    await saveEveningCheckFromUi(repo, { date: "2026-10-24", bedtimeNow: true }, NOW);
+    expect(await repo.getNight("2026-10-25")).toEqual(confirmed);
+    expect(await repo.listEvents("2026-10-24T00:00:00.000Z", "2026-10-26T00:00:00.000Z")).toHaveLength(1);
+  });
+});
+
 describe("recordQuestion", () => {
   it("registra la domanda", async () => {
     const repo = new MemoryRepo();

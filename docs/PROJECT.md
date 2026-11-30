@@ -19,7 +19,7 @@ Il telefono non è usato come ultima/prima cosa della giornata. Quindi la cattur
 Principio: **stimare automaticamente, chiedere solo conferma**. Un buco nei dati va colmato con una stima marcata come tale, non lasciato vuoto.
 
 ## 3b. Flusso giornaliero concreto (v1)
-- **Sera**: l'utente fa il check (stanchezza/mood) poco prima di posare il telefono, poi attiva a mano la Full Immersion "Riposo" → automazione Comandi invia `bedtime_candidate`. Idealmente check + attivazione in un solo Comando.
+- **Sera**: l'utente fa il check (stanchezza/mood) poco prima di posare il telefono, poi attiva a mano la Full Immersion "Riposo" → automazione Comandi invia `bedtime_candidate`. Idealmente check + attivazione in un solo Comando. Nel check serale dell'app un chip (acceso di serie) usa l'ora di compilazione come ora stimata di inizio del sonno della notte (provenienza `Stimato`; Riposo e la conferma dell'utente hanno la precedenza).
 - **Notte**: risvegli registrati solo se l'utente lo vuole (tap / NFC), altrimenti chiesti a posteriori.
 - **Risveglio**: automazione "Sveglia interrotta" invia `wake` in automatico (gira senza aprire l'app).
 - **Gesto fisso (caffè/porta)**: tap su tag NFC → `up` (alzata effettiva) — utile se si rimane a letto dopo la sveglia.

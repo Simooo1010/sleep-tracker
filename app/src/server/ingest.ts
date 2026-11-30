@@ -89,7 +89,7 @@ function keepConfirmed(next: Tracked<string>, prev: Tracked<string> | undefined)
 }
 
 /** Ricostruisce e salva la notte. Una notte 'confermata' non viene mai toccata. */
-async function rebuildNight(repo: Repo, nightDate: string): Promise<void> {
+export async function rebuildNight(repo: Repo, nightDate: string): Promise<void> {
   const existing = await repo.getNight(nightDate);
   if (existing?.status === 'confermata') return;
 
